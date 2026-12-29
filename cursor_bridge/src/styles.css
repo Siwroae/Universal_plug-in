@@ -1,0 +1,155 @@
+:root {
+  color-scheme: dark;
+  font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  background: #0f151c;
+  color: #e7ecf2;
+}
+
+.app-shell {
+  height: 100vh;
+}
+
+.brand {
+  padding: 6px 18px 18px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: #8ad0ff;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  gap: 12px;
+}
+
+.app-header .title {
+  font-size: 14px;
+  color: #9fb0c2;
+}
+
+.app-header .tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 24px;
+}
+
+.grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mono {
+  font-family: 'Cascadia Mono', Consolas, 'Courier New', monospace;
+  font-size: 12.5px;
+  word-break: break-all;
+}
+
+.muted {
+  color: #8b9bb0;
+  font-size: 12.5px;
+}
+
+.chat-scroll {
+  height: 46vh;
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 8px;
+  background: #0c1218;
+  border: 1px solid #1f2b38;
+}
+
+.bubble {
+  margin: 8px 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  max-width: 88%;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.55;
+  font-size: 13.5px;
+}
+
+.bubble.user {
+  margin-left: auto;
+  background: #17324d;
+  border: 1px solid #24567f;
+}
+
+.bubble.assistant {
+  background: #141b24;
+  border: 1px solid #23303e;
+}
+
+.bubble .who {
+  font-size: 11px;
+  color: #7f93a8;
+  margin-bottom: 4px;
+}
+
+.toolcall {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-left: 3px solid #d0a020;
+  background: #1b1810;
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+.log-view {
+  height: 56vh;
+  overflow: auto;
+  background: #0a0f14;
+  border: 1px solid #1f2b38;
+  border-radius: 8px;
+  padding: 8px;
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.log-line.error {
+  color: #ff9a9a;
+}
+
+.log-line.warn {
+  color: #ffd479;
+}
+
+.log-line.info {
+  color: #c8d6e5;
+}
+
+.log-line.debug {
+  color: #7d8ea1;
+}
+
+.checks {
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 12px;
+}

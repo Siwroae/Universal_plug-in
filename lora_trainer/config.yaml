@@ -1,0 +1,72 @@
+# ============================================================
+# LoRA 训练工具 - 默认配置
+# ============================================================
+
+# 模型路径
+models:
+  checkpoint_dir: "models/checkpoints"  # 底模存放目录
+  vae_dir: "models/vae"                  # VAE 目录（可选）
+  model_type: "auto"                    # auto / sd1 / sdxl / zimage / qwen / flux / sd3
+
+# 数据集路径
+dataset:
+  image_dir: "datasets/images"           # 训练图片目录
+  caption_ext: ".txt"                     # 标注文件扩展名
+  image_size: 512                         # 训练分辨率
+  center_crop: true                       # 是否中心裁剪
+  flip_aug: false                         # 是否水平翻转增强
+
+# 训练参数
+training:
+  # 基础设置
+  output_dir: "outputs/lora"             # LoRA 输出目录
+  output_name: "my_lora"                 # LoRA 文件名前缀
+  resolution: 512                         # 训练分辨率 (SD1.5: 512, SDXL: 1024)
+  
+  # 优化器
+  learning_rate: 0.0001                  # 学习率
+  lr_scheduler: "cosine"                 # 学习率调度: constant / cosine / linear
+  lr_warmup_steps: 0                     # 预热步数
+  optimizer: "adamw8bit"                 # 优化器: adamw / adamw8bit / sgd
+  
+  # 批次与步数
+  train_batch_size: 1                    # 训练批次大小
+  gradient_accumulation_steps: 4         # 梯度累积步数
+  max_train_steps: 1000                  # 最大训练步数 (优先级高于 epochs)
+  num_epochs: 10                         # 训练轮数 (max_train_steps为0时生效)
+  
+  # LoRA 参数
+  lora_rank: 16                          # LoRA 秩 (rank)，越大拟合越强
+  lora_alpha: 16                         # LoRA alpha，通常等于rank
+  lora_dropout: 0.0                      # LoRA dropout
+  train_text_encoder: true               # 是否同时训练文本编码器
+  
+  # 精度与性能
+  mixed_precision: "fp16"                # 混合精度: no / fp16 / bf16
+  use_8bit_adam: true                    # 使用8位Adam优化器（省显存）
+  gradient_checkpointing: true           # 梯度检查点（省显存）
+  
+  # 保存与验证
+  save_steps: 200                        # 每N步保存一次
+  save_total_limit: 5                    # 最多保留N个检查点
+  validation_prompt: ""                  # 验证提示词（为空则不验证）
+  validation_steps: 200                  # 每N步验证一次
+  validation_negative: "lowres, bad anatomy"  # 验证负面提示词
+
+# 自动打标
+captioning:
+  enabled: true                           # 是否启用自动打标
+  method: "wd14"                         # 打标方法: wd14 / blip / none
+  wd14_model: "SmilingWolf/wd-swinv2-tagger-v3"  # WD14 模型
+  wd14_threshold: 0.35                   # 标签置信度阈值
+  wd14_general_threshold: 0.35           # 通用标签阈值
+  wd14_character_threshold: 0.85         # 角色标签阈值
+  prefix: ""                             # 标签前缀（如触发词）
+  suffix: ""                             # 标签后缀
+  undesired_tags: ""                     # 排除的标签（逗号分隔）
+
+# 性能配置
+performance:
+  dataloader_num_workers: 2              # 数据加载线程数
+  max_grad_norm: 1.0                     # 梯度裁剪
+  seed: 42                               # 随机种子

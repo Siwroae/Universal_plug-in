@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.VideoHub.lock
+ui_vue/node_modules/
+ui_vue/dist/
+.idea/
+.vscode/
+.build-tmp/
+.webview/
+vh-unpack/

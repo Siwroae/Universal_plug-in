@@ -1,0 +1,64 @@
+# 依赖和虚拟环境
+.venv/
+node_modules/
+.pnpm-store/
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# 构建产物
+build/
+dist/
+dev_toolbox/web/
+dist-renderer/
+dist-node/
+.build-tmp/
+.staging/
+out/
+*.tsbuildinfo
+*.exe
+*.dll
+*.zip
+
+# 运行缓存和本机数据
+.downloads/
+.webview/
+webview-data/
+vh-unpack/
+WallpaperHubData/
+img_cache/
+search_cache.json
+library.json
+library.json.bak
+*.lock
+*.part
+*.log
+logs/
+outputs/
+datasets/
+models/
+lora_trainer/tools/
+lora_trainer.7z
+*.onnx
+*.safetensors
+*.ckpt
+*.pt
+
+# 本机配置和密钥
+.env
+.env.*
+config.json
+secret*.json
+*.pem
+*.local.yaml
+
+# IDE 和系统文件
+.idea/
+.vscode/
+.cursor/
+.agent-teams/
+Thumbs.db
+.DS_Store

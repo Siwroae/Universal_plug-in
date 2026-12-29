@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+ui_vue/node_modules/
+ui_vue/dist/
+build/
+dist/
+.build-tmp/
+.webview/
+vh-unpack/
+.WallpaperHub.lock

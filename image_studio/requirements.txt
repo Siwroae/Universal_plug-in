@@ -1,0 +1,9 @@
+Pillow>=9.0
+numpy>=1.26
+onnxruntime>=1.16
+opencv-python-headless>=4.8
+fastapi>=0.100
+uvicorn[standard]>=0.23
+sse-starlette>=1.6
+pywebview>=5.0
+pyinstaller>=6.0

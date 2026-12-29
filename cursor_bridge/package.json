@@ -1,0 +1,49 @@
+{
+  "name": "cursor-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cursor Bridge — Windows 桌面小工具：本地 OpenAI 兼容网关 + Cursor API Key 后端（@cursor/sdk）",
+  "author": "Cursor Bridge",
+  "type": "module",
+  "main": "dist-node/electron/main.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck:node && npm run typecheck:web && npm run typecheck:preload",
+    "typecheck:node": "tsc -p tsconfig.node.json --noEmit",
+    "typecheck:web": "vue-tsc -p tsconfig.web.json --noEmit",
+    "typecheck:preload": "tsc -p tsconfig.preload.json --noEmit",
+    "build": "npm run build:node && npm run build:ui",
+    "build:node": "tsc -p tsconfig.node.json && node scripts/postbuild-node.mjs",
+    "build:ui": "node scripts/build-ui.mjs",
+    "test": "npm run build:node && node test/gateway.test.mjs && node test/cursor-backend.test.mjs",
+    "test:runner": "npm run build:node && node --test test/",
+    "verify:mock": "npm run build:node && node scripts/verify-mock.mjs",
+    "start": "node scripts/run-electron.mjs",
+    "start:mock": "node scripts/run-electron.mjs --mock",
+    "smoke:headless": "npm run build:node && node scripts/smoke-headless.mjs",
+    "smoke:packaged": "node scripts/smoke-packaged.mjs",
+    "smoke:plain": "node scripts/smoke-plain.mjs",
+    "package": "npm run build && node scripts/stage-gateway.mjs && node scripts/package.mjs",
+    "package:dir": "npm run build && node scripts/stage-gateway.mjs && node scripts/package.mjs --dir",
+    "package:nsis": "npm run build && node scripts/stage-gateway.mjs && node scripts/package.mjs --target nsis",
+    "package:zip": "node scripts/make-zip.mjs"
+  },
+  "dependencies": {
+    "@cursor/sdk": "1.2.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.9.0",
+    "@vitejs/plugin-vue": "^6.0.10",
+    "electron": "45.1.0",
+    "electron-builder": "26.18.0",
+    "naive-ui": "^2.45.3",
+    "terser": "^5.51.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.7",
+    "vue": "^3.5.44",
+    "vue-tsc": "^3.3.13"
+  }
+}

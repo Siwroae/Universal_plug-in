@@ -1,0 +1,34 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+dist-renderer/
+dist-node/
+.staging/
+build/gateway/
+release/
+out/
+*.tsbuildinfo
+
+# caches / scratch
+.vite/
+.tmp_run/
+npm-debug.log*
+*.log
+gateway-ready.json
+/tmp/
+smoke-out/
+
+# local secrets (never committed: the key itself lives in DPAPI, but be safe)
+secret*.json
+*.pem
+.env
+.env.*
+
+# editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

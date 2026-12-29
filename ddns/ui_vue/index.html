@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>动态 DDNS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --ddns-bg0: #eef3f7;
+        --ddns-bg1: #e4eef5;
+        --ddns-surface: rgba(255, 255, 255, 0.82);
+        --ddns-surface-solid: #ffffff;
+        --ddns-border: rgba(15, 45, 70, 0.08);
+        --ddns-text: #13233a;
+        --ddns-muted: #5b6b7c;
+        --ddns-accent: #0f766e;
+        --ddns-accent-soft: #ccfbf1;
+        --ddns-accent-strong: #0d9488;
+        --ddns-danger: #dc2626;
+        --ddns-shadow: 0 10px 30px rgba(19, 45, 70, 0.06);
+        --ddns-radius: 16px;
+        --ddns-font: "Outfit", "Microsoft YaHei", sans-serif;
+        --ddns-mono: "IBM Plex Mono", "Consolas", monospace;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body, #app { min-height: 100%; }
+      body {
+        font-family: var(--ddns-font);
+        color: var(--ddns-text);
+        background:
+          radial-gradient(1200px 500px at 8% -10%, rgba(45, 212, 191, 0.22), transparent 55%),
+          radial-gradient(900px 420px at 100% 0%, rgba(56, 189, 248, 0.16), transparent 50%),
+          linear-gradient(180deg, var(--ddns-bg0), var(--ddns-bg1));
+        background-attachment: fixed;
+      }
+      ::selection { background: rgba(13, 148, 136, 0.22); }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

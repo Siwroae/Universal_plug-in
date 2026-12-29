@@ -1,0 +1,72 @@
+{
+  "cat": [
+    {"keyword":"猫","query":"cat","accept":["Two kittens in a basket"],"reject":["Cathedral in the snow"]},
+    {"keyword":"cats","query":"cat","accept":["院子里的猫咪"],"reject":["大熊猫和小猫头鹰"]},
+    {"keyword":"黑猫","query":"black cat","accept":["Black tabby on a fence"],"reject":["White cat on a fence"]},
+    {"keyword":"sleeping","query":"cat sleeping","accept":["熟睡的橘猫"],"reject":["Sleeping fox"]},
+    {"keyword":"白色 kitten","query":"cat white kitten","accept":["White paws","Kittens"],"reject":["White adult cat"]}
+  ],
+  "dog": [
+    {"keyword":"狗","query":"dog","accept":["Puppies at play"],"reject":["A study of dogma"]},
+    {"keyword":"dog","query":"dog","accept":["奔跑的柴犬"],"reject":["街头热狗摊"]},
+    {"keyword":"柯基","query":"dog corgi","accept":["Corgi on a chair"],"reject":["Golden retriever on a chair"]},
+    {"keyword":"snow","query":"dog snow","accept":["雪地里的小狗"],"reject":["Snow on pine trees"]},
+    {"keyword":"黑色 puppy","query":"dog black puppy","accept":["Little puppy","black"],"reject":["Brown puppies"]}
+  ],
+  "ocean": [
+    {"keyword":"海景","query":"ocean","accept":["Wind on the coast"],"reject":["上海市区街景"]},
+    {"keyword":"sea","query":"ocean","accept":["夏日海滩"],"reject":["Four seasons of the year"]},
+    {"keyword":"日落","query":"ocean sunset","accept":["Sundown over the sea"],"reject":["Sunset on a lake"]},
+    {"keyword":"beach","query":"ocean beach","accept":["金色沙滩"],"reject":["Ocean from a ship"]},
+    {"keyword":"蓝色 waves","query":"ocean blue waves","accept":["Blue waves","ocean"],"reject":["Blue sea at rest"]}
+  ],
+  "forest": [
+    {"keyword":"森林","query":"forest","accept":["Path through the woods"],"reject":["Forestry machinery"]},
+    {"keyword":"forest","query":"forest","accept":["穿越树林的小路"],"reject":["桂林的城市天际线"]},
+    {"keyword":"秋天","query":"forest autumn","accept":["Fall in a woodland"],"reject":["Fall in a vineyard"]},
+    {"keyword":"fog","query":"forest fog","accept":["薄雾中的森林"],"reject":["Forest in sunshine"]},
+    {"keyword":"冬季 pine","query":"forest winter pine","accept":["Pine forest","winter"],"reject":["Winter oak forest"]}
+  ],
+  "city": [
+    {"keyword":"城市","query":"city","accept":["Urban life"],"reject":["Electricity pylons"]},
+    {"keyword":"city","query":"city","accept":["黄昏的城市天际线"],"reject":["山间夜景"]},
+    {"keyword":"夜景","query":"city night","accept":["Cityscape at night"],"reject":["Night over a lake"]},
+    {"keyword":"Paris","query":"city paris","accept":["巴黎街景"],"reject":["London skyline"]},
+    {"keyword":"东京 neon","query":"city tokyo neon","accept":["Tokyo skyline","neon"],"reject":["Neon city in Hong Kong"]}
+  ],
+  "mountain": [
+    {"keyword":"山川","query":"mountain","accept":["Peaks at dawn"],"reject":["中山路街景"]},
+    {"keyword":"mountains","query":"mountain","accept":["群山环绕"],"reject":["Mountaineering equipment"]},
+    {"keyword":"雪山","query":"snow mountain","accept":["Snowy mountains"],"reject":["Snow in a meadow"]},
+    {"keyword":"sunrise","query":"mountain sunrise","accept":["山峰日出"],"reject":["Mountains at sunset"]},
+    {"keyword":"湖泊 fog","query":"mountain lake fog","accept":["Misty lake","alpine"],"reject":["Misty mountains"]}
+  ],
+  "starry": [
+    {"keyword":"星空","query":"starry sky","accept":["Milky Way over Utah"],"reject":["Milky tea"]},
+    {"keyword":"starry sky","query":"starry sky","accept":["静谧的星夜"],"reject":["Movie star portrait"]},
+    {"keyword":"银河","query":"starry sky milky way","accept":["The Milky-Way at dawn"],"reject":["Starry night with a moon"]},
+    {"keyword":"moon","query":"starry sky moon","accept":["月亮与繁星"],"reject":["Moon over a quiet city"]},
+    {"keyword":"冬天 aurora","query":"starry sky winter aurora","accept":["Winter stars","northern lights"],"reject":["Winter stars in Alaska"]}
+  ],
+  "still_life": [
+    {"keyword":"静物","query":"still life","accept":["Still-life with a bowl"],"reject":["Still waters and sea life"]},
+    {"keyword":"still life","query":"still life","accept":["静物习作"],"reject":["Still","life"]},
+    {"keyword":"水果","query":"still life fruit","accept":["Still life with fruits"],"reject":["Fruit market"]},
+    {"keyword":"vase","query":"still life vase","accept":["花瓶静物画"],"reject":["Still life with books"]},
+    {"keyword":"红色 apple","query":"still life red apple","accept":["Red apples","still_life"],"reject":["Still life with green apples"]}
+  ],
+  "flower": [
+    {"keyword":"花卉","query":"flower","accept":["Orchids in bloom"],"reject":["花费与开支"]},
+    {"keyword":"flowers","query":"flower","accept":["池塘里的荷花"],"reject":["Flowerpot workshop"]},
+    {"keyword":"玫瑰","query":"flower rose","accept":["Roses in a vase"],"reject":["Tulips in a vase"]},
+    {"keyword":"spring","query":"flower spring","accept":["春天的樱花"],"reject":["Spring forest"]},
+    {"keyword":"黄色 sunflower","query":"flower yellow sunflower","accept":["Sunflowers","yellow"],"reject":["Yellow roses"]}
+  ],
+  "painting": [
+    {"keyword":"绘画","query":"painting","accept":["Seaside","Oil on canvas"],"reject":["Repainting a fence"]},
+    {"keyword":"painting","query":"painting","accept":["山水画作"],"reject":["画廊建筑外观"]},
+    {"keyword":"油画","query":"oil painting","accept":["A canal","Oil on panel"],"reject":["Watercolour of a canal"]},
+    {"keyword":"watercolor","query":"painting watercolor","accept":["森林水彩画"],"reject":["Forest photography"]},
+    {"keyword":"莫奈 landscape","query":"painting monet landscape","accept":["Landscape by Monet","painting"],"reject":["Landscape painting by Turner"]}
+  ]
+}

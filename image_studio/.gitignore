@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+ui_vue/node_modules/
+ui_vue/dist/
+.ImageStudio.lock
+*.part
+models/upscale/*.onnx
+models/upscale/_smoke.png

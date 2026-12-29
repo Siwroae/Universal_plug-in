@@ -1,0 +1,81 @@
+appId: com.cursorbridge.app
+productName: CursorBridge
+copyright: Cursor Bridge
+artifactName: ${productName}-${version}-${arch}.${ext}
+
+directories:
+  output: dist
+  buildResources: build
+
+# The shell and renderer are ordinary files under resources/app, not an asar.
+# Tencent PC Manager keeps a handle on *.asar after the process exits, which
+# makes an extracted folder impossible to delete. There is no asar to hold.
+# The gateway is staged into `.staging/gateway` (K3, outside buildResources)
+# by scripts/stage-gateway.mjs, then copied to resources/gateway so
+# `@cursor/sdk`'s .node addons and rg.exe stay real files on disk.
+files:
+  # `dist-renderer` (not `dist/renderer`): `dist` is this packager's output
+  # directory and electron-builder excludes it from the package, so a renderer
+  # built there would silently never ship.
+  - dist-renderer/**/*
+  - dist-node/**/*
+  - package.json
+  # Tray bitmaps. build/ is buildResources and is not inside resources/app,
+  # so the running app cannot load build/icon.ico. These are the 16 and 32
+  # PNGs trayIconImage() reads from app.getAppPath()/electron/.
+  - electron/tray-icon-16.png
+  - electron/tray-icon-32.png
+  # K1: the gateway's production dependencies are shipped once, under
+  # resources/gateway (extraResources). Packaging them into app.asar as well
+  # duplicated ~23 MB and let the two copies drift apart.
+  - "!node_modules/**/*"
+  - "!**/*.map"
+  - "!**/*.ts"
+  - "!**/tsconfig*.json"
+  - "!**/.vscode/**"
+
+extraResources:
+  - from: .staging/gateway
+    to: gateway
+
+asar: false
+# Electron still ships resources/default_app.asar. Drop every *.asar after
+# packing so nothing in the folder matches what PC Manager keeps open.
+# Do not set electronFuses here: flipping them rewrites CursorBridge.exe, and
+# PC Manager locks that write. Stock Electron already loads resources/app
+# when app.asar is absent, and ELECTRON_RUN_AS_NODE stays enabled.
+afterPack: scripts/after-pack.cjs
+
+# The SDK ships Node-API binaries (no rebuild needed) and its runtime
+# dependencies are staged explicitly above.
+npmRebuild: false
+buildDependenciesFromSource: false
+
+win:
+  target:
+    - target: portable
+      arch: [x64]
+  requestedExecutionLevel: asInvoker
+
+portable:
+  artifactName: ${productName}-${version}-portable.exe
+  requestExecutionLevel: user
+  unpackDirName: CursorBridge
+
+# Fallback target for machines where the portable NSIS wrapper cannot write its
+# temporary folder ("Error writing temporary file"): a normal installer that
+# copies the app into %LOCALAPPDATA%\Programs and adds Start-menu shortcuts.
+# Build with `npm run package:nsis` (not part of the default `npm run package`).
+nsis:
+  artifactName: ${productName}-Setup-${version}.exe
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Cursor Bridge
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
+
+compression: normal
