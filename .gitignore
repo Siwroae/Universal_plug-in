@@ -40,8 +40,6 @@ logs/
 outputs/
 datasets/
 models/
-lora_trainer/tools/
-lora_trainer.7z
 *.onnx
 *.safetensors
 *.ckpt
