@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from src.core.categories import get_category, public_categories
+from src.core.categories import get_category, match_category, public_categories
 from src.core.filter import keep_item, score_item, search_text, sort_matches
 from src.providers import reddit, sohu360, wallhaven
 from src.providers.base import ProviderError, WallpaperItem
@@ -49,6 +49,9 @@ class RelevanceTests(unittest.TestCase):
         self.assertTrue(get_category("fantasy")["anime"])
         self.assertTrue(get_category("hanfu")["wallhaven_categories"].endswith("1"))
         self.assertEqual(get_category("nude")["name"], "人体艺术")
+        self.assertEqual(match_category("性感")["id"], "sexy")
+        self.assertEqual(match_category("星空")["id"], "starry")
+        self.assertIsNone(match_category("帽子"))
         self.assertTrue(all(get_category(cid)["adult"] for cid in ("nude", "topless", "breasts", "wet", "curvy")))
         for cid in ("bing", "cosplay", "game"):
             self.assertIsNotNone(get_category(cid))
@@ -184,15 +187,23 @@ class ProviderMetadataTests(unittest.TestCase):
     @patch.object(sohu360, "by_category")
     @patch.object(sohu360, "_request")
     def test_360_avoids_category_fallback(self, request, by_category):
-        request.return_value = {"data": []}
-        self.assertEqual(sohu360.search("海景", page=2), ([], 2))
-        self.assertTrue(all(c.args[0]["a"] == "search" for c in request.call_args_list))
+        request.return_value = {"data": [], "errno": "3"}
+        by_category.return_value = ([
+            item("海景日落", source="360"),
+            item("城市夜景", source="360"),
+        ], 4)
+        rows, last = sohu360.search("海景", page=2)
+        self.assertEqual([row.title for row in rows], ["海景日落"])
+        self.assertEqual(last, 4)
+        by_category.assert_called()
         request.side_effect = ProviderError("offline")
+        by_category.side_effect = ProviderError("offline")
         with self.assertRaises(ProviderError):
             sohu360.search("海景")
-        by_category.assert_not_called()
+        by_category.side_effect = None
+        by_category.return_value = ([], 1)
         sohu360.search(" ", cid="36")
-        by_category.assert_called_once_with("36", page=1, count=24)
+        by_category.assert_called_with("36", page=1, count=24)
 
 
 if __name__ == "__main__":

@@ -262,6 +262,20 @@ def get_category(category_id: str) -> dict[str, Any] | None:
     return None
 
 
+def match_category(query: str) -> dict[str, Any] | None:
+    """搜索词如果就是某个分类名或分类词，按该分类检索，而不是和当前栏目做交集。"""
+    text = (query or "").strip().casefold()
+    if not text:
+        return None
+    for item in CATEGORIES:
+        if item["id"] not in PUBLIC_CATEGORY_IDS or item.get("bing_only") or item.get("show_all"):
+            continue
+        names = [item["id"], item["name"], *(item.get("match") or [])]
+        if any(text == str(name).strip().casefold() for name in names if str(name).strip()):
+            return item
+    return None
+
+
 # 商业版只开放适合摄影及公版馆藏的主题；新增旧版分类不会自动公开。
 PUBLIC_CATEGORY_IDS = frozenset({
     "all", "beauty", "portrait", "fashion", "bikini", "swimsuit", "onepiece",

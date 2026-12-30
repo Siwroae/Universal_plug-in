@@ -37,6 +37,7 @@ export interface AppConfig {
   size: string;
   http_proxy?: string;
   wallhaven_api_key?: string;
+  run_in_background?: boolean;
   suggested_proxy?: string;
   source_labels: Record<string, string>;
 }

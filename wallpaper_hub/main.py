@@ -31,6 +31,8 @@ def main() -> None:
         sys.stderr = io.TextIOWrapper(open(os.devnull, "wb"), encoding="utf-8")
 
     if not acquire("WallpaperHub"):
+        from src.core.background import signal_existing
+        signal_existing()
         return
 
     server_only = "--server" in sys.argv
@@ -80,6 +82,8 @@ def main() -> None:
     try:
         if not server_only:
             rotation.start()
+            from src.core import background
+            background.listen_for_show()
             webview_ok = launch_webview(
                 "Wallpaper Hub 壁纸聚合",
                 port,

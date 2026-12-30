@@ -110,10 +110,22 @@ def launch_webview(
             height=900,
             min_size=(1100, 720),
         )
+        from src.core import background
+
+        background.bind_window(window)
+
+        def _on_closing():
+            if background.should_hide_on_close():
+                background.hide_window()
+                return False
+            return True
+
         try:
+            window.events.closing += _on_closing
             window.events.closed += _fire_closed
         except Exception:
             pass
+        background.start_tray()
         storage = _webview_storage()
         if storage:
             webview.start(private_mode=False, storage_path=str(storage))

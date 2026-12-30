@@ -16,6 +16,7 @@ import { useAppStore } from "@/stores/app";
 import * as api from "@/api/client";
 import LazyThumb from "@/components/LazyThumb.vue";
 import LibraryTools from "@/components/LibraryTools.vue";
+import FavoritesPanel from "@/components/FavoritesPanel.vue";
 import type { LibraryItem, SourceHealth, WallpaperItem } from "@/types";
 
 const store = useAppStore();
@@ -698,10 +699,41 @@ function goBrowse() {
   store.tab = "browse";
 }
 
+function favoriteKey(item: WallpaperItem) {
+  return `${item.origin || item.source}:${item.id}`;
+}
+
+function isFavorite(item: WallpaperItem) {
+  return store.favoriteIds.has(store.keyOf(item)) || store.favoriteIds.has(favoriteKey(item));
+}
+
+async function toggleBrowseFavorite(item: WallpaperItem) {
+  try {
+    if (isFavorite(item)) {
+      const id = store.favoriteIds.has(store.keyOf(item)) ? store.keyOf(item) : favoriteKey(item);
+      await fetch(`/api/favorites/${encodeURIComponent(id)}`, { method: "DELETE" });
+    } else {
+      const response = await fetch("/api/favorites", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ item, group_id: "default" }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(typeof data.detail === "string" ? data.detail : "收藏失败");
+      }
+    }
+    await store.loadFavoriteIds();
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : "更新收藏失败");
+  }
+}
+
 async function toggleFavorite(item: LibraryItem) {
   try {
     await api.setFavorite(item.id, !item.favorite);
     item.favorite = !item.favorite;
+    await store.loadFavoriteIds();
   } catch {
     message.error("更新收藏失败，请刷新图库");
   }
@@ -731,6 +763,7 @@ async function removeLocal(item: LibraryItem) {
       <div class="nav">
         <button :class="{ on: store.tab === 'browse' }" @click="store.tab = 'browse'">浏览下载</button>
         <button :class="{ on: store.tab === 'library' }" @click="openLibrary">本机图库</button>
+        <button :class="{ on: store.tab === 'favorites' }" @click="store.tab = 'favorites'">壁纸收藏</button>
       </div>
       <div v-if="store.tab === 'browse'" class="cats">
         <input v-model="catKeyword" class="cat-search" placeholder="搜索分类，如 美女、性感" />
@@ -863,6 +896,12 @@ async function removeLocal(item: LibraryItem) {
             </span>
           </div>
         </template>
+        <template v-else-if="store.tab === 'favorites'">
+          <div class="bar-row">
+            <strong>壁纸收藏</strong>
+            <span class="muted">收藏可分组查看、下载，并按分组定时更换桌面。</span>
+          </div>
+        </template>
         <template v-else>
           <div class="bar-row">
             <NSelect v-model:value="libraryFilter" :options="groupOptions" class="filter-md" />
@@ -936,6 +975,7 @@ async function removeLocal(item: LibraryItem) {
                 <div class="card-actions">
                   <button type="button" @click.stop="openPreview(item)">预览</button>
                   <button type="button" @click.stop="downloadOne(item)">下载</button>
+                  <button type="button" @click.stop="toggleBrowseFavorite(item)">{{ isFavorite(item) ? '已收藏' : '收藏' }}</button>
                   <button type="button" :disabled="settingWallpaper" @click.stop="setDesktop(item)">设桌面</button>
                 </div>
               </div>
@@ -968,6 +1008,12 @@ async function removeLocal(item: LibraryItem) {
             <span class="muted pager-tip">下滑自动加载 · / 聚焦搜索</span>
           </footer>
         </div>
+
+        <FavoritesPanel
+          v-else-if="store.tab === 'favorites'"
+          @preview="openPreview"
+          @desktop="setDesktop"
+        />
 
         <div v-else class="spin">
           <div v-if="libraryLoading" class="empty muted">正在加载图库…</div>

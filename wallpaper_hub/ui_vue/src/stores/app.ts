@@ -28,7 +28,8 @@ export const useAppStore = defineStore("app", () => {
   const dl = ref<DownloadStatus>({ ...emptyDl });
   const dlFinished = ref<DownloadStatus | null>(null);
   const errors = ref<string[]>([]);
-  const tab = ref<"browse" | "library">("browse");
+  const tab = ref<"browse" | "library" | "favorites">("browse");
+  const favoriteIds = ref<Set<string>>(new Set());
   const library = ref<LibraryItem[]>([]);
   const groups = ref<Record<string, number>>({});
   const preview = ref<WallpaperItem | null>(null);
@@ -97,6 +98,17 @@ export const useAppStore = defineStore("app", () => {
       /* ignore */
     }
     void search();
+    void loadFavoriteIds();
+  }
+
+  async function loadFavoriteIds() {
+    try {
+      const response = await fetch("/api/favorites");
+      const data = await response.json() as { items: { id: string }[] };
+      favoriteIds.value = new Set((data.items || []).map((item) => item.id));
+    } catch {
+      favoriteIds.value = new Set();
+    }
   }
 
   async function fetchPage(seq: number, target: number) {
@@ -252,6 +264,8 @@ export const useAppStore = defineStore("app", () => {
     dlFinished,
     errors,
     tab,
+    favoriteIds,
+    loadFavoriteIds,
     library,
     groups,
     preview,
@@ -272,5 +286,6 @@ export const useAppStore = defineStore("app", () => {
     downloadSelected,
     downloadOne,
     loadLibrary,
+    startDlPoll,
   };
 });

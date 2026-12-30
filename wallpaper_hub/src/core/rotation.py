@@ -71,6 +71,14 @@ def configure(enabled: bool, minutes: int, start_hour: int, end_hour: int,
                      end_hour=end_hour, favorites_only=favorites_only)
         library._atomic_json(_state_path(), state)
         _last_error = ""
+        if enabled:
+            from src.core import favorites
+            active = favorites.active_rotation()
+            if active:
+                rotation = active["rotation"]
+                favorites.configure_rotation(
+                    active["id"], False, rotation["minutes"], rotation["start_hour"], rotation["end_hour"],
+                )
         _cv.notify_all()
         return get_settings()
 
@@ -156,7 +164,12 @@ def _switch(state: dict[str, Any], target: Path, current: str) -> None:
 
 
 def next_wallpaper() -> dict[str, Any]:
-    """手动切换不受时段限制。按图库顺序循环，跳过失效或损坏的文件。"""
+    """手动切换不受时段限制。启用了收藏分组轮换时，只在该分组内循环。"""
+    from src.core import favorites
+
+    group = favorites.active_rotation()
+    if group:
+        return _next_favorite(group["id"])
     with _cv:
         state = _read()
         rows = [row for row in library.load_library()
@@ -174,6 +187,36 @@ def next_wallpaper() -> dict[str, Any]:
             _switch(state, path, current)
             return row
         raise ValueError("收藏中没有可用图片" if state["favorites_only"] else "图库中没有可用图片")
+
+
+def _next_favorite(group_id: str) -> dict[str, Any]:
+    from src.core import favorites
+
+    with _cv:
+        state = _read()
+        rows = favorites.rotation_items(group_id)
+        current = _current_wallpaper() or state["current"]
+        start = 0
+        for index, row in enumerate(rows):
+            path = str(row.get("path") or "")
+            if path and Path(path) == Path(current):
+                start = index + 1
+                break
+        ordered = rows[start:] + rows[:start]
+        last_error = "这个分组里没有可用壁纸"
+        for row in ordered:
+            try:
+                local = favorites.ensure_local(row)
+                path = Path(str(local.get("path") or ""))
+                if not path.is_file():
+                    continue
+                library._image_info(path)
+            except (ValueError, OSError) as exc:
+                last_error = str(exc)
+                continue
+            _switch(state, path, current)
+            return local
+        raise ValueError(last_error)
 
 
 def restore() -> dict[str, str]:
@@ -198,13 +241,16 @@ def _run() -> None:
         while True:
             try:
                 state = _read()
-                if not state["enabled"]:
+                from src.core import favorites
+                group = favorites.active_rotation()
+                schedule = group["rotation"] if group else state
+                if not schedule["enabled"]:
                     _cv.wait()
                     continue
                 # 修改配置立即唤醒并重置倒计时；到点但不在时段内时每分钟复查。
-                if _cv.wait(state["minutes"] * 60):
+                if _cv.wait(schedule["minutes"] * 60):
                     continue
-                while not _active(time.localtime().tm_hour, state["start_hour"], state["end_hour"]):
+                while not _active(time.localtime().tm_hour, schedule["start_hour"], schedule["end_hour"]):
                     if _cv.wait(60):
                         break
                 else:
@@ -212,6 +258,11 @@ def _run() -> None:
             except Exception as exc:
                 _last_error = str(exc)
                 _cv.wait(60)
+
+
+def wake() -> None:
+    with _cv:
+        _cv.notify_all()
 
 
 def start() -> None:

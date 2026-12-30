@@ -21,7 +21,7 @@ from src.core.config import _can_write_dir, detect_system_proxy, library_path, l
 from src.core.filter import normalize_purity
 from src.core.downloader import enqueue as enqueue_download
 from src.core.downloader import status as download_status
-from src.core import health, image_cache, policy, rotation
+from src.core import background, favorites, health, image_cache, policy, rotation
 from src.core.downloader import retry_failed
 from src.core.library import (
     apply_desktop_wallpaper, delete_record, download_and_set, import_folder, load_library,
@@ -78,6 +78,7 @@ def get_config() -> dict[str, Any]:
         "size": cfg.get("size") or "any",
         "http_proxy": cfg.get("http_proxy") or "",
         "wallhaven_api_key": cfg.get("wallhaven_api_key") or "",
+        "run_in_background": bool(cfg.get("run_in_background", True)),
         "suggested_proxy": detect_system_proxy(),
         "source_labels": policy.SOURCES,
     }
@@ -233,9 +234,13 @@ def import_library(body: ImportBody) -> dict:
 @router.post("/library/favorite")
 def favorite(record_id: str, favorite: bool) -> dict:
     try:
-        set_favorite(record_id, favorite)
+        item = set_favorite(record_id, favorite)
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from exc
+    if favorite:
+        favorites.add(item, "default")
+    else:
+        favorites.remove(record_id)
     return {"ok": True}
 
 
@@ -376,3 +381,122 @@ async def _fetch_image(url: str, *, preview: bool = False) -> tuple[bytes, str]:
             raise HTTPException(502, f"图片代理失败: {last_exc}") from last_exc
 
     return data, mime
+
+
+def _favorite_or_404(item_id: str) -> dict[str, Any]:
+    for item in favorites.snapshot()["items"]:
+        if item.get("id") == item_id:
+            return item
+    raise HTTPException(404, "收藏记录不存在")
+
+
+@router.get("/favorites")
+def list_favorites() -> dict[str, Any]:
+    return favorites.snapshot()
+
+
+class FavoriteBody(BaseModel):
+    item: dict[str, Any] = Field(default_factory=dict)
+    group_id: str = "default"
+
+
+@router.post("/favorites")
+def add_favorite(body: FavoriteBody) -> dict[str, Any]:
+    try:
+        return favorites.add(body.item, body.group_id or "default")
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.delete("/favorites/{item_id}")
+def delete_favorite(item_id: str) -> dict[str, bool]:
+    favorites.remove(item_id)
+    try:
+        set_favorite(item_id, False)
+    except ValueError:
+        pass
+    return {"ok": True}
+
+
+class FavoriteGroupsBody(BaseModel):
+    group_ids: list[str] = Field(default_factory=list)
+
+
+@router.post("/favorites/{item_id}/groups")
+def assign_favorite_groups(item_id: str, body: FavoriteGroupsBody) -> dict[str, Any]:
+    try:
+        return favorites.set_groups(item_id, body.group_ids)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+class GroupNameBody(BaseModel):
+    name: str
+
+
+@router.post("/favorites/groups")
+def create_favorite_group(body: GroupNameBody) -> dict[str, Any]:
+    try:
+        return favorites.create_group(body.name)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/favorites/groups/{group_id}")
+def rename_favorite_group(group_id: str, body: GroupNameBody) -> dict[str, Any]:
+    try:
+        return favorites.rename_group(group_id, body.name)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.delete("/favorites/groups/{group_id}")
+def delete_favorite_group(group_id: str) -> dict[str, bool]:
+    try:
+        favorites.delete_group(group_id)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    rotation.wake()
+    return {"ok": True}
+
+
+@router.post("/favorites/groups/{group_id}/rotation")
+def save_favorite_rotation(group_id: str, body: RotationBody) -> dict[str, Any]:
+    try:
+        group = favorites.configure_rotation(
+            group_id, body.enabled, body.minutes, body.start_hour, body.end_hour,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    if body.enabled:
+        current = rotation.get_settings()
+        if current["enabled"]:
+            rotation.configure(False, current["minutes"], current["start_hour"], current["end_hour"], current["favorites_only"])
+    rotation.wake()
+    return group
+
+
+@router.post("/favorites/{item_id}/download")
+def download_favorite(item_id: str) -> dict[str, Any]:
+    item = _favorite_or_404(item_id)
+    if item.get("downloaded"):
+        return {"ok": True, "path": item.get("path") or ""}
+    try:
+        policy.register(item, allow_nsfw=favorites.adult_allowed())
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return enqueue_download([item], str(item.get("category") or "收藏"))
+
+
+class BackgroundBody(BaseModel):
+    enabled: bool
+
+
+@router.get("/background")
+def background_settings() -> dict[str, bool]:
+    return {"enabled": background.enabled()}
+
+
+@router.post("/background")
+def save_background(body: BackgroundBody) -> dict[str, bool]:
+    return {"enabled": background.set_enabled(body.enabled)}

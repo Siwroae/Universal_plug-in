@@ -9,7 +9,7 @@ from threading import BoundedSemaphore
 from urllib.parse import urlparse
 
 from src.core import health, policy, search_cache
-from src.core.categories import get_category, public_categories
+from src.core.categories import get_category, match_category, public_categories
 from src.core.filter import keep_item, match_size, search_text, sort_matches, source_allowed
 from src.core.size import resolve_size
 from src.providers import artic, beauty, cleveland, met, openverse, sohu360, wallhaven
@@ -67,7 +67,7 @@ def _search_source(source: str, cat: dict, keyword: str, page: int, purity: str,
     if source == "360":
         cid = "6" if cat.get("show_all") else str(cat.get("cid360") or "")
         if text:
-            return sohu360.search(text, page=page, count=limit, cid=cid or "6")
+            return sohu360.search(text, page=page, count=limit, cid=cid or "all")
         return sohu360.by_category(cid, page=page, count=limit) if cid else ([], page)
     if source == "beauty":
         query = text or ("" if cat.get("show_all") else (cat.get("wallhaven_queries") or ["girl"])[0])
@@ -144,6 +144,18 @@ def search_wallpapers(*, category_id: str, query: str, page: int, sources: list[
     result = {"items": [], "page": page, "last_page": 1, "errors": [], "raw_count": 0,
               "size_dropped": 0, "size_unknown": 0, "source_names": []}
     cat = get_category(category_id or "all")
+    query = query.strip()
+    # 搜索词如果本身就是分类名，按该分类查，不再和侧栏当前分类做交集。
+    # 「海景」里搜「性感」时，旧逻辑会去搜 ocean + 性感，图源直接返回空页。
+    if query:
+        matched = match_category(query)
+        if matched and not (matched.get("adult") and purity != "nsfw"):
+            cat = matched
+            query = ""
+        elif matched and matched.get("adult"):
+            # 安全模式不开放成人分类，但仍用该分类的检索词查找安全分级结果。
+            cat = {**matched, "adult": False}
+            query = ""
     if cat and cat.get("adult") and purity != "nsfw":
         result["errors"].append("当前版本不提供该分类或内容级别")
         return result
@@ -183,4 +195,13 @@ def search_wallpapers(*, category_id: str, query: str, page: int, sources: list[
             result["items"].append(row)
         if part["items"]:
             result["source_names"].append(name)
+    # 当前分类和关键词组合没有结果时，再按关键词本身查一次。
+    if query.strip() and not result["items"] and category_id not in {"", "all"}:
+        retry = search_wallpapers(
+            category_id="all", query=query, page=page, sources=sources,
+            purity=purity, size=size, per_page=per_page,
+        )
+        if retry["items"]:
+            return retry
+        result["errors"] = list(dict.fromkeys([*result["errors"], *retry["errors"]]))
     return result

@@ -140,6 +140,7 @@ DEFAULTS: dict[str, Any] = {
     "per_page": 24,
     "http_proxy": "",
     "wallhaven_api_key": "",
+    "run_in_background": True,
 }
 
 _PROXY_PREFIXES = ("http://", "https://", "socks5://", "socks5h://", "socks4://")
@@ -178,6 +179,7 @@ def load_config() -> dict[str, Any]:
     data["purity"] = normalize_purity(str(data.get("purity") or "sfw"))
     data["http_proxy"] = _normalize_proxy(str(data.get("http_proxy") or ""))
     data["wallhaven_api_key"] = normalize_wallhaven_key(data.get("wallhaven_api_key"))
+    data["run_in_background"] = bool(data.get("run_in_background", True))
     try:
         download_dir, moved = resolve_download_dir(str(data.get("download_dir") or ""))
     except PermissionError:

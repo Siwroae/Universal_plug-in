@@ -108,9 +108,42 @@ def search(keyword: str, page: int = 1, count: int = 24, cid: str = "6") -> tupl
             searched = True
         except Exception as exc:
             last_error = exc
-    if not searched and last_error is not None:
-        raise ProviderError(f"360 关键词搜索失败: {last_error}") from last_error
-    return [], max(1, page)
+    # 公开搜索接口目前会返回 unserialize error。关键词检索改为在对应分类里按标题和标签筛选。
+    try:
+        return _search_in_category(text, page=page, count=count, cid=cid)
+    except Exception as exc:
+        if not searched and last_error is not None:
+            raise ProviderError(f"360 关键词搜索失败: {last_error}") from last_error
+        raise ProviderError(f"360 关键词搜索失败: {exc}") from exc
+
+
+def _matches_keyword(item: WallpaperItem, keyword: str) -> bool:
+    blob = " ".join([item.title, *item.tags]).casefold()
+    return keyword.casefold() in blob
+
+
+def _search_in_category(keyword: str, page: int, count: int, cid: str) -> tuple[list[WallpaperItem], int]:
+    matched: list[WallpaperItem] = []
+    seen: set[str] = set()
+    last = page
+    # 没有对应分类时，人物和风景两个还能用的分类都查，避免只搜到美女图。
+    cids = [cid] if cid and cid not in {"all", "6-36"} else ["6", "36"]
+    if cid == "6":
+        cids = ["6"]
+    # 分类接口是目前还能返回数据的入口。多取几页，再留下标题或标签含关键词的图。
+    for current in cids:
+        for offset in range(2):
+            rows, last = by_category(current, page=page + offset, count=count)
+            for item in rows:
+                if item.id in seen or not _matches_keyword(item, keyword):
+                    continue
+                seen.add(item.id)
+                matched.append(item)
+            if not rows:
+                break
+        if len(matched) >= count:
+            break
+    return matched[:count], max(last, page)
 
 
 def by_category(cid: str, page: int = 1, count: int = 24) -> tuple[list[WallpaperItem], int]:
