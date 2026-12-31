@@ -305,6 +305,19 @@ def rotation_items(group_id: str) -> list[dict[str, Any]]:
         return rows
 
 
+def admit(item: dict[str, Any]) -> dict[str, Any]:
+    """收藏记录的编号带图源前缀，准入登记要用原始编号。"""
+    source = str(item.get("source") or "")
+    ident = str(item.get("id") or "")
+    prefix = f"{source}:"
+    payload = dict(item)
+    if source and ident.startswith(prefix):
+        payload["id"] = ident[len(prefix):]
+    from src.core import policy
+    policy.register(payload, allow_nsfw=adult_allowed())
+    return payload
+
+
 def ensure_local(item: dict[str, Any]) -> dict[str, Any]:
     attached = _attach_local(item)
     if attached.get("downloaded"):

@@ -14,7 +14,7 @@ _home = tempfile.TemporaryDirectory()
 _env = patch.dict(os.environ, LOCALAPPDATA=_home.name)
 _env.start()
 
-from src.core import config, favorites, library, rotation  # noqa: E402
+from src.core import config, favorites, library, policy, rotation  # noqa: E402
 
 
 def _image(path: Path) -> None:
@@ -58,6 +58,19 @@ class FavoriteTests(unittest.TestCase):
                 patch.object(rotation, "_current_wallpaper", return_value=""):
             changed = rotation.next_wallpaper()
         self.assertEqual(changed["path"], str(local))
+
+        admitted = favorites.admit(saved)
+        self.assertEqual(admitted["id"], "abc")
+        self.assertEqual(policy.resolve(admitted)["url"], self.item["url"])
+
+        from src.api import routes
+        with patch.object(favorites, "ensure_local", return_value={**saved, "path": str(local), "downloaded": True}), \
+                patch.object(routes, "apply_desktop_wallpaper") as apply:
+            result = routes.set_favorite_desktop(saved["id"])
+            fallback = routes.set_desktop(routes.SetWallpaperBody(item=saved))
+        self.assertEqual(result["path"], str(local))
+        self.assertEqual(fallback["path"], str(local))
+        self.assertEqual(apply.call_count, 2)
 
         favorites.remove(saved["id"])
         self.assertEqual(favorites.snapshot()["items"], [])

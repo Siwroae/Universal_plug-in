@@ -324,15 +324,17 @@ class LibraryTests(unittest.TestCase):
         self.assertFalse(rotation._active(7, 8, 18))
         self.assertTrue(rotation._active(12, 0, 0))
         rotation.configure(True, 5, 22, 6, False)
-        # 21:59 定时到达，等待一分钟进入 22:00；用 BaseException 退出常驻循环。
+        # 启用后先换一张；21:59 不在时段内则等一分钟，22:00 再换。用 BaseException 退出常驻循环。
         with patch.object(rotation._cv, "wait", side_effect=[False, False, KeyboardInterrupt]) as wait, \
                 patch.object(rotation.time, "localtime", side_effect=[
-                    type("Clock", (), {"tm_hour": 21}), type("Clock", (), {"tm_hour": 22})
+                    type("Clock", (), {"tm_hour": 22}),
+                    type("Clock", (), {"tm_hour": 21}),
+                    type("Clock", (), {"tm_hour": 22}),
                 ]), patch.object(rotation, "next_wallpaper") as change:
             with self.assertRaises(KeyboardInterrupt):
                 rotation._run()
             self.assertEqual(wait.call_args_list, [call(300), call(60), call(300)])
-            change.assert_called_once()
+            self.assertEqual(change.call_count, 2)
             self.desktop.assert_not_called()
 
 

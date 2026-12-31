@@ -165,8 +165,38 @@ def _in_library(path: str) -> bool:
     return path in _indexed_paths(index, stat.st_mtime_ns, stat.st_size)
 
 
+def _favorite_match(candidate: dict) -> dict[str, Any] | None:
+    ident = str(candidate.get("id") or "")
+    source = str(candidate.get("source") or "")
+    url = str(candidate.get("url") or "")
+    path = str(candidate.get("path") or "")
+    for item in favorites.snapshot()["items"]:
+        same_id = item.get("id") == ident or (source and item.get("id") == f"{source}:{ident}")
+        if not same_id:
+            continue
+        if url and item.get("url") and item.get("url") != url and not path:
+            continue
+        return item
+    return None
+
+
+def _set_favorite_file(item: dict[str, Any]) -> dict[str, Any]:
+    local = favorites.ensure_local(item)
+    path = str(local.get("path") or "")
+    if not path:
+        raise ValueError("壁纸文件不存在")
+    apply_desktop_wallpaper(path)
+    return {"ok": True, "path": path, "record": local}
+
+
 @router.post("/wallpaper/set")
 def set_desktop(body: SetWallpaperBody) -> dict[str, Any]:
+    stored = _favorite_match(body.item)
+    if stored is not None:
+        try:
+            return _set_favorite_file(stored)
+        except Exception as exc:
+            raise HTTPException(502, f"设为桌面失败: {exc}") from exc
     if body.item.get("source") == "local":
         path = str(body.item.get("path") or "")
         if not path or not _in_library(path):
@@ -392,7 +422,15 @@ def _favorite_or_404(item_id: str) -> dict[str, Any]:
 
 @router.get("/favorites")
 def list_favorites() -> dict[str, Any]:
-    return favorites.snapshot()
+    data = favorites.snapshot()
+    for item in data["items"]:
+        if item.get("source") == "local" or item.get("downloaded"):
+            continue
+        try:
+            favorites.admit(item)
+        except ValueError:
+            continue
+    return data
 
 
 class FavoriteBody(BaseModel):
@@ -482,10 +520,19 @@ def download_favorite(item_id: str) -> dict[str, Any]:
     if item.get("downloaded"):
         return {"ok": True, "path": item.get("path") or ""}
     try:
-        policy.register(item, allow_nsfw=favorites.adult_allowed())
+        admitted = favorites.admit(item)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    return enqueue_download([item], str(item.get("category") or "收藏"))
+    return enqueue_download([admitted], str(item.get("category") or "收藏"))
+
+
+@router.post("/favorites/{item_id}/desktop")
+def set_favorite_desktop(item_id: str) -> dict[str, Any]:
+    item = _favorite_or_404(item_id)
+    try:
+        return _set_favorite_file(item)
+    except Exception as exc:
+        raise HTTPException(502, f"设为桌面失败: {exc}") from exc
 
 
 class BackgroundBody(BaseModel):

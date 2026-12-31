@@ -38,6 +38,8 @@ const activeGroup = ref("default");
 const newGroup = ref("");
 const background = ref(true);
 const loading = ref(false);
+const changing = ref(false);
+const rotationError = ref("");
 
 const visible = computed(() => items.value.filter((item) => item.groups?.includes(activeGroup.value)));
 const current = computed(() => groups.value.find((group) => group.id === activeGroup.value) || null);
@@ -63,6 +65,8 @@ async function reload() {
     await store.loadFavoriteIds();
     const bg = await axios.get<{ enabled: boolean }>("/api/background");
     background.value = bg.data.enabled;
+    const rotation = await axios.get<{ last_error?: string }>("/api/rotation");
+    rotationError.value = rotation.data.last_error || "";
   } catch (error) {
     showError(error, "读取收藏失败");
   } finally {
@@ -105,10 +109,28 @@ async function saveRotation() {
       end_hour: rotation.end_hour,
       favorites_only: false,
     });
-    message.success(rotation.enabled ? "这个分组的定时轮换已开启" : "这个分组的定时轮换已关闭");
+    message.success(rotation.enabled ? "这个分组的定时轮换已开启，正在更换桌面" : "这个分组的定时轮换已关闭");
     await reload();
   } catch (error) {
     showError(error, "保存轮换失败");
+  }
+}
+
+async function rotateNow() {
+  if (changing.value) return;
+  changing.value = true;
+  try {
+    if (!current.value?.rotation.enabled) {
+      message.warning("请先开启并保存这个分组的定时轮换");
+      return;
+    }
+    await axios.post("/api/rotation/next");
+    message.success("已更换桌面壁纸");
+    rotationError.value = "";
+  } catch (error) {
+    showError(error, "更换壁纸失败");
+  } finally {
+    changing.value = false;
   }
 }
 
@@ -137,6 +159,16 @@ async function removeItem(item: FavoriteItem) {
     await reload();
   } catch (error) {
     showError(error, "取消收藏失败");
+  }
+}
+
+async function setDesktop(item: FavoriteItem) {
+  try {
+    const { data } = await axios.post<{ path: string }>(`/api/favorites/${encodeURIComponent(item.id)}/desktop`);
+    message.success(data.path ? `已设为桌面：${data.path}` : "已设为桌面壁纸");
+    await reload();
+  } catch (error) {
+    showError(error, "设为桌面失败");
   }
 }
 
@@ -197,7 +229,9 @@ defineExpose({ reload });
       <NInputNumber v-model:value="current.rotation.end_hour" :min="0" :max="24" size="small" />
       <span>点</span>
       <NButton size="small" type="primary" @click="saveRotation">保存轮换</NButton>
-      <span class="hint">未下载的收藏会在轮到时先下载。起止小时相同表示全天。</span>
+      <NButton size="small" :loading="changing" @click="rotateNow">立即换一张</NButton>
+      <span class="hint">开启后会马上换一张，之后按间隔继续换。未下载的收藏会先下载。起止小时相同表示全天。</span>
+      <span v-if="rotationError" class="hint">上次轮换失败：{{ rotationError }}</span>
     </div>
 
     <p v-if="loading" class="muted">正在加载收藏…</p>
@@ -220,7 +254,7 @@ defineExpose({ reload });
           <div class="actions">
             <NButton size="tiny" @click="emit('preview', asWallpaper(item))">预览</NButton>
             <NButton size="tiny" @click="downloadItem(item)">下载</NButton>
-            <NButton size="tiny" @click="emit('desktop', asWallpaper(item))">设桌面</NButton>
+            <NButton size="tiny" @click="setDesktop(item)">设桌面</NButton>
             <NSelect
               size="tiny"
               :value="item.groups[0]"

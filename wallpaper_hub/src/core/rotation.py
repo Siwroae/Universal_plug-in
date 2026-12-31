@@ -237,6 +237,8 @@ def _active(hour: int, start: int, end: int) -> bool:
 
 def _run() -> None:
     global _last_error
+    # 刚启用时先换一张，不能先空等一个完整间隔，否则收藏轮换看起来像没生效。
+    apply_now = True
     with _cv:
         while True:
             try:
@@ -245,13 +247,20 @@ def _run() -> None:
                 group = favorites.active_rotation()
                 schedule = group["rotation"] if group else state
                 if not schedule["enabled"]:
+                    apply_now = True
                     _cv.wait()
                     continue
+                if apply_now:
+                    apply_now = False
+                    if _active(time.localtime().tm_hour, schedule["start_hour"], schedule["end_hour"]):
+                        next_wallpaper()
                 # 修改配置立即唤醒并重置倒计时；到点但不在时段内时每分钟复查。
                 if _cv.wait(schedule["minutes"] * 60):
+                    apply_now = True
                     continue
                 while not _active(time.localtime().tm_hour, schedule["start_hour"], schedule["end_hour"]):
                     if _cv.wait(60):
+                        apply_now = True
                         break
                 else:
                     next_wallpaper()
